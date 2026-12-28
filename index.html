@@ -678,7 +678,7 @@ async function searchAC(q){
 function pickSuggestion(movie){
   if(!movie) return; closeAC(); $("#guess").value=movie.title||""; state.tries++;
   if(movie.id===state.cur.id) reveal(true);
-  else{ const fb=$("#feedback"); fb.style.color="#ffe58a"; fb.textContent="Non, ce n'est pas « "+(movie.title||"")+" »."; if(state.curPoints>20) state.curPoints=Math.max(20,state.curPoints-5); state.wrongIds.push(movie.id); state.wrongTxt.push(normalize(movie.title)); $("#guess").value=""; $("#guess").focus(); saveGame("playing"); }
+  else{ const fb=$("#feedback"); fb.style.color="#ffe58a"; fb.textContent="Non, ce n'est pas « "+(movie.title||"")+" »."; if(state.curPoints>20) state.curPoints=Math.max(20,state.curPoints-5); state.wrongIds.push(movie.id); $("#guess").value=""; $("#guess").focus(); saveGame("playing"); }
 }
 function handleSubmit(){ if(acResults.length){ pickSuggestion(acIndex>=0?acResults[acIndex]:acResults[0]); return; } submitGuess(); }
 
