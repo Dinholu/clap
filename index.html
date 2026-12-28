@@ -328,6 +328,7 @@
    ============================================================ */
 const IMG = "https://image.tmdb.org/t/p/";
 const LS_BEST = "dlf_best_v1";
+const LS_GAME = "dlf_game_v1";
 
 const state = {
   diff:"normal", mode:"30", lang:"any", clipsOnly:false,
@@ -350,6 +351,20 @@ function pickCfg(){
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 function show(id){ ["home","loading","game","revealScr","endScr"].forEach(s=>$("#"+s).classList.add("hidden")); $("#"+id).classList.remove("hidden"); window.scrollTo(0,0); }
+
+/* ---------- sauvegarde de la partie en cours ---------- */
+function saveGame(phase){
+  try{
+    localStorage.setItem(LS_GAME, JSON.stringify({
+      v:1, phase:phase, savedAt:Date.now(),
+      diff:state.diff, mode:state.mode, lang:state.lang, clipsOnly:state.clipsOnly,
+      round:state.round, i:state.i, score:state.score, good:state.good, played:state.played,
+      recap:state.recap, curPoints:state.curPoints, tries:state.tries, hintsUsed:state.hintsUsed
+    }));
+  }catch(e){}
+}
+function clearGame(){ try{ localStorage.removeItem(LS_GAME); }catch(e){} }
+function loadGame(){ try{ return JSON.parse(localStorage.getItem(LS_GAME)); }catch(e){ return null; } }
 
 /* ---------- normalisation & comparaison ---------- */
 function normalize(str){
@@ -533,8 +548,9 @@ function onPlayerError(){
 function skipUnavailable(){ try{ yt.pauseVideo(); }catch(e){} nextFilm(); }
 
 /* ============================================================ Jeu */
-function startFilm(){
-  const f=state.round[state.i]; state.cur=f; state.curPoints=100; state.tries=0; state.hintsUsed={};
+function startFilm(resume){
+  const f=state.round[state.i]; state.cur=f;
+  if(!resume){ state.curPoints=100; state.tries=0; state.hintsUsed={}; }
   $("#curN").textContent=state.i+1;
   $("#totN").textContent=state.mode==="30"?30:"∞";
   $("#scoreN").textContent=state.score;
@@ -543,6 +559,7 @@ function startFilm(){
   closeAC();
   $("#hintSlots").innerHTML="";
   $$(".hints .hint").forEach(b=>{b.disabled=false;});
+  if(resume){ Object.keys(state.hintsUsed).forEach(t=>{ if(state.hintsUsed[t]){ renderHintTile(t); const hb=document.querySelector('.hints [data-hint="'+t+'"]'); if(hb) hb.disabled=true; } }); }
   const isClip=f.videoKind==="clip";
   $("#vidBadge").textContent=isClip?"Extrait":"Bande-annonce";
   $("#cover").classList.remove("hidden");
@@ -554,6 +571,7 @@ function startFilm(){
   cueVideo(f.videoKey);
   show("game");
   $("#guess").focus();
+  saveGame("playing");
 }
 function startClipHandler(){
   $("#cover").classList.add("hidden"); $("#vidLoad").classList.remove("hidden");
@@ -561,11 +579,7 @@ function startClipHandler(){
   $("#guess").focus();
 }
 
-function useHint(type,btn){
-  if(state.hintsUsed[type]) return;
-  state.hintsUsed[type]=true;
-  state.curPoints=Math.max(20,state.curPoints-20);
-  if(btn) btn.disabled=true;
+function renderHintTile(type){
   const f=state.cur;
   const tile=(k,v)=>{ const d=document.createElement("div"); d.className="htile"; d.innerHTML=`<span class="k">${k}</span><span>${v}</span>`; $("#hintSlots").appendChild(d); };
   if(type==="info"){ tile("Année & genre", (f.year||"?")+" · "+(f.genres.length?f.genres.slice(0,2).join(", "):"?")); }
@@ -578,12 +592,20 @@ function useHint(type,btn){
   }
   else if(type==="cast"){ tile("Avec", f.cast.length?f.cast.slice(0,3).join(", "):"(inconnu)"); }
 }
+function useHint(type,btn){
+  if(state.hintsUsed[type]) return;
+  state.hintsUsed[type]=true;
+  state.curPoints=Math.max(20,state.curPoints-20);
+  if(btn) btn.disabled=true;
+  renderHintTile(type);
+  saveGame("playing");
+}
 
 function submitGuess(){
   const g=$("#guess").value.trim(); if(!g) return;
   state.tries++;
   if(titleMatches(g,state.cur)) reveal(true);
-  else{ const fb=$("#feedback"); fb.style.color="#ffe58a"; fb.textContent=state.tries>=2?"Toujours pas… tente un indice ou passe.":"Non, essaie encore."; if(state.curPoints>20) state.curPoints=Math.max(20,state.curPoints-5); $("#guess").select(); }
+  else{ const fb=$("#feedback"); fb.style.color="#ffe58a"; fb.textContent=state.tries>=2?"Toujours pas… tente un indice ou passe.":"Non, essaie encore."; if(state.curPoints>20) state.curPoints=Math.max(20,state.curPoints-5); $("#guess").select(); saveGame("playing"); }
 }
 
 /* ---------- sélecteur de titres (autocomplétion) ---------- */
@@ -612,7 +634,7 @@ async function searchAC(q){
 function pickSuggestion(movie){
   if(!movie) return; closeAC(); $("#guess").value=movie.title||""; state.tries++;
   if(movie.id===state.cur.id) reveal(true);
-  else{ const fb=$("#feedback"); fb.style.color="#ffe58a"; fb.textContent="Non, ce n'est pas « "+(movie.title||"")+" »."; if(state.curPoints>20) state.curPoints=Math.max(20,state.curPoints-5); $("#guess").focus(); $("#guess").select(); }
+  else{ const fb=$("#feedback"); fb.style.color="#ffe58a"; fb.textContent="Non, ce n'est pas « "+(movie.title||"")+" »."; if(state.curPoints>20) state.curPoints=Math.max(20,state.curPoints-5); $("#guess").focus(); $("#guess").select(); saveGame("playing"); }
 }
 function handleSubmit(){ if(acResults.length){ pickSuggestion(acIndex>=0?acResults[acIndex]:acResults[0]); return; } submitGuess(); }
 
@@ -634,6 +656,7 @@ function reveal(won,forced){
   $("#revOrig").textContent=(f.original_title && normalize(f.original_title)!==normalize(f.title))?"« "+f.original_title+" »":"";
   $("#revPoints").textContent=won?"+"+pts:"+0";
   show("revealScr");
+  saveGame("revealed");
 }
 function nextFilm(){
   state.i++;
@@ -650,6 +673,7 @@ function nextFilm(){
   }
 }
 function endRound(){
+  clearGame();
   $("#endScore").textContent=state.score;
   $("#endGood").textContent=state.good;
   $("#endTotal").textContent=state.played;
@@ -670,6 +694,7 @@ function refreshKeyUI(){
   $("#bestLine").textContent=best?"🏆 Meilleur score : "+best:"";
 }
 async function startGame(){
+  clearGame();
   state.round=[]; state.i=0; state.score=0; state.good=0; state.played=0; state.recap=[];
   $("#homeErr").classList.add("hidden");
   show("loading"); $("#loadBar").style.width="0%"; $("#loadErr").classList.add("hidden"); $("#loadMsg").textContent="sélection des films…";
@@ -698,7 +723,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
   $("#clipsOnly").onchange=e=>{ state.clipsOnly=e.target.checked; };
 
   $("#playBtn").onclick=startGame;
-  $("#cancelLoad").onclick=()=>{ state.cancelled=true; show("home"); };
+  $("#cancelLoad").onclick=()=>{ state.cancelled=true; clearGame(); show("home"); };
 
   $("#submitGuess").onclick=handleSubmit;
   $("#guess").addEventListener("input", ()=>{
@@ -726,7 +751,21 @@ document.addEventListener("DOMContentLoaded", ()=>{
 
   $("#nextBtn").onclick=nextFilm;
   $("#replayBtn").onclick=startGame;
-  $("#homeBtn").onclick=()=>{ refreshKeyUI(); show("home"); };
+  $("#homeBtn").onclick=()=>{ clearGame(); refreshKeyUI(); show("home"); };
+
+  // Reprise d'une partie en cours apres rechargement
+  try{
+    const saved=loadGame();
+    if(saved && saved.v===1 && Array.isArray(saved.round) && saved.round.length){
+      state.diff=saved.diff; state.mode=saved.mode; state.lang=saved.lang; state.clipsOnly=!!saved.clipsOnly;
+      state.round=saved.round; state.i=saved.i|0; state.score=saved.score|0; state.good=saved.good|0;
+      state.played=saved.played|0; state.recap=Array.isArray(saved.recap)?saved.recap:[];
+      state.curPoints=typeof saved.curPoints==="number"?saved.curPoints:100;
+      state.tries=saved.tries|0; state.hintsUsed=saved.hintsUsed||{};
+      if(saved.phase==="revealed"){ nextFilm(); }
+      else if(state.i<state.round.length){ startFilm(true); }
+    }
+  }catch(e){}
 });
 </script>
 </body>
