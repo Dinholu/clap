@@ -416,53 +416,69 @@ async function buildRound(){
   const target=state.mode==="30"?30:12;
   const found=[];
   const seen=new Set(state.round.map(f=>f.id));
-  let guard=0;
   $("#loadTotal").textContent = "/"+(state.mode==="30"?30:target);
   $("#loadCount").textContent = "0";
+  $("#loadBar").style.width="0%";
+  $("#loadMsg").textContent="sélection des films…";
 
-  const candidates=[];
+  // 1) Découverte : toutes les pages en parallèle
   const pagesNeeded=state.clipsOnly?8:5;
+  const discReqs=[];
   for(let p=0;p<pagesNeeded;p++){
-    if(state.cancelled) return;
     const cfg=pickCfg();
     const page=rand(cfg.pages[0],cfg.pages[1]);
     const sort=shuffle(["popularity.desc","vote_count.desc","vote_average.desc"])[0];
     const params={language:"fr-FR",sort_by:sort,page,"vote_count.gte":cfg.vote,include_adult:"false","with_runtime.gte":60};
     if(cfg.years){ params["primary_release_date.gte"]=cfg.years[0]+"-01-01"; params["primary_release_date.lte"]=cfg.years[1]+"-12-31"; }
-    const data=await tmdb("/discover/movie",params);
-    (data.results||[]).forEach(m=>{ if(!seen.has(m.id)) candidates.push(m); });
+    discReqs.push(tmdb("/discover/movie",params).catch(e=>{ if(/401|503|injoignable/.test(e.message)) throw e; return {results:[]}; }));
   }
+  const pages=await Promise.all(discReqs);
+  if(state.cancelled) return;
+  const candidates=[], cseen=new Set(seen);
+  for(const data of pages) (data.results||[]).forEach(m=>{ if(!cseen.has(m.id)){ cseen.add(m.id); candidates.push(m); } });
   shuffle(candidates);
 
-  $("#loadMsg").textContent="recherche d'extraits…";
-  for(const m of candidates){
-    if(state.cancelled) return;
-    if(found.length>=target) break;
-    if(guard++>160) break;
-    if(seen.has(m.id)) continue;
-    try{
-      let vids=[];
-      if(state.lang==="fr"){ const vfr=await tmdb(`/movie/${m.id}/videos`,{language:"fr-FR"}); vids=vfr.results||[]; }
-      const ven=await tmdb(`/movie/${m.id}/videos`,{language:"en-US"}); vids=vids.concat(ven.results||[]);
-      const cands=videoCandidates(vids);
-      if(!cands.length) continue;
-      let chosen=null;
-      for(const c of cands){ if(await playable(c.key)){ chosen=c; break; } }   // garde la 1re vidéo réellement intégrable
-      if(!chosen) continue;
-      const det=await tmdb(`/movie/${m.id}`,{language:"fr-FR",append_to_response:"credits"});
-      const cast=(det.credits&&det.credits.cast||[]).slice(0,3).map(c=>c.name);
-      found.push({
-        id:m.id, title:det.title||m.title, original_title:det.original_title||m.original_title,
-        year:(det.release_date||"").slice(0,4), genres:(det.genres||[]).map(g=>g.name),
-        poster:det.poster_path?IMG+"w342"+det.poster_path:null, cast,
-        videoKey:chosen.key, videoKind:chosen.kind,
-      });
-      seen.add(m.id);
-      $("#loadCount").textContent=found.length;
-      $("#loadBar").style.width=Math.round(found.length/target*100)+"%";
-      $("#loadMsg").textContent="extraits trouvés";
-    }catch(e){ if(/401|503|injoignable/.test(e.message)) throw e; }
+  // 2) Un candidat = 1 seul appel (détails + crédits + vidéos FR/EN) puis test d'intégrabilité
+  async function processCandidate(m){
+    const det=await tmdb(`/movie/${m.id}`,{language:"fr-FR",append_to_response:"videos,credits",include_video_language:"fr,en,null"});
+    const cands=videoCandidates((det.videos&&det.videos.results)||[]);
+    if(!cands.length) return null;
+    let chosen=null;
+    for(const c of cands){ if(state.cancelled) return null; if(await playable(c.key)){ chosen=c; break; } }
+    if(!chosen) return null;
+    return {
+      id:m.id, title:det.title||m.title, original_title:det.original_title||m.original_title,
+      year:(det.release_date||"").slice(0,4), genres:(det.genres||[]).map(g=>g.name),
+      poster:det.poster_path?IMG+"w342"+det.poster_path:null,
+      cast:(det.credits&&det.credits.cast||[]).slice(0,3).map(c=>c.name),
+      videoKey:chosen.key, videoKind:chosen.kind,
+    };
   }
+
+  // 3) Traitement en parallèle (pool borné), arrêt dès qu'on a `target`
+  $("#loadMsg").textContent="recherche d'extraits…";
+  const CONC=6; let idx=0, active=0, fatal=null;
+  await new Promise(resolve=>{
+    const pump=()=>{
+      if(fatal||state.cancelled||found.length>=target){ if(active===0) resolve(); return; }
+      while(active<CONC && idx<candidates.length){
+        const m=candidates[idx++]; active++;
+        processCandidate(m).then(film=>{
+          if(film && found.length<target){
+            found.push(film);
+            $("#loadCount").textContent=found.length;
+            $("#loadBar").style.width=Math.round(found.length/target*100)+"%";
+            $("#loadMsg").textContent="extraits trouvés";
+          }
+        }).catch(e=>{ if(/401|503|injoignable/.test(e.message)) fatal=e; })
+          .finally(()=>{ active--; pump(); });
+      }
+      if(active===0 && idx>=candidates.length) resolve();
+    };
+    pump();
+  });
+  if(fatal) throw fatal;
+  if(state.cancelled) return;
   if(found.length===0) throw new Error("Aucun extrait trouvé. Essaie une difficulté plus facile, ou décoche « vraies scènes uniquement ».");
   return shuffle(found);
 }
