@@ -123,13 +123,14 @@
   .score{font-size:clamp(80px,44cqw,300px);white-space:nowrap}
   .statline{margin:0;font-size:20px;font-weight:600;line-height:1.4}
   .rec{display:inline-block;font-weight:800;background:var(--yellow);padding:2px 10px;border-radius:8px}
-  .recap{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-  .recap li{display:flex;align-items:center;gap:12px;min-height:44px;font-size:18px;font-weight:700}
+  .recap{list-style:none;margin:0;padding:0 4px 0 0;display:flex;flex-direction:column;min-height:0;max-height:42vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  .recap li{display:flex;align-items:center;gap:10px;min-height:38px;font-size:16px;font-weight:700}
+  .recap li + li{border-top:1px solid rgba(28,16,51,.12)}
   .recap li.ko{font-weight:500}
-  .recap .mk{width:30px;height:30px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;background:var(--ink);color:#fff;font-weight:800}
+  .recap .mk{width:26px;height:26px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;background:var(--ink);color:#fff;font-weight:800}
   .recap li.ko .mk{background:#fff;color:var(--ink)}
   .recap .ti{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .recap .yr{font-weight:500}
+  .recap .yr{flex:0 0 auto;font-weight:500;opacity:.75}
 
   /* animations */
   @keyframes spin{to{transform:rotate(360deg)}}
@@ -161,6 +162,7 @@
     .rev{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);column-gap:6cqw;row-gap:18px;grid-template-areas:"poster t" "poster info" "poster pts" "poster next"}
     .revposter{max-height:74vh;width:auto;justify-self:center}
     .end{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:6cqw;align-content:center;align-items:center}
+    .recap{max-height:62vh}
   }
 </style>
 </head>
