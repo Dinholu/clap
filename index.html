@@ -64,8 +64,12 @@
   .playerwrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
   #player{position:absolute;inset:0;width:100%;height:100%}
   #player iframe{width:100%;height:100%}
-  .titlemask{position:absolute;top:0;left:0;right:0;height:64px;background:linear-gradient(#000 55%,rgba(0,0,0,0));z-index:4;pointer-events:none}
+  .titlemask{position:absolute;top:0;left:0;right:0;height:clamp(52px,14%,90px);background:#000;z-index:4;pointer-events:none}
   .botmask{position:absolute;bottom:0;left:0;right:0;height:46px;background:linear-gradient(rgba(0,0,0,0),#000 70%);z-index:4;pointer-events:none;opacity:0;transition:opacity .2s}
+  /* calque qui absorbe tous les clics/survols pour que YouTube ne révèle jamais le titre */
+  .clickblock{position:absolute;inset:0;z-index:5;background:transparent;cursor:default}
+  .vidctrls{display:flex;gap:8px;margin-top:10px}
+  .vidctrls .btn{flex:0 0 auto}
   .cover{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(6,8,12,.86);text-align:center;padding:16px}
   .cover .big{font-size:60px;line-height:1}
   .playbtn{font-size:17px}
@@ -194,6 +198,7 @@
       <div id="player"></div>
       <div class="titlemask"></div>
       <div class="botmask" id="botmask"></div>
+      <div class="clickblock" id="clickblock"></div>
       <div class="cover" id="cover">
         <span class="badge" id="vidBadge">Extrait</span>
         <div class="big">🎞️</div>
@@ -204,6 +209,10 @@
     </div>
 
     <div id="playPanel">
+      <div class="vidctrls hidden" id="vidctrls">
+        <button class="btn ghost sm" id="ppBtn">⏸︎ Pause</button>
+        <button class="btn ghost sm" id="replayClip">↻ Revoir</button>
+      </div>
       <div class="guessrow">
         <div class="grow acwrap">
           <input id="guess" type="text" placeholder="Tape un titre, puis choisis dans la liste…" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -461,7 +470,7 @@ let yt = null, ytReady = false, pendingLoad = null;
 window.onYouTubeIframeAPIReady = function(){
   yt = new YT.Player("player", {
     host:"https://www.youtube-nocookie.com",
-    playerVars:{ controls:1, rel:0, modestbranding:1, iv_load_policy:3, fs:1, playsinline:1, disablekb:0 },
+    playerVars:{ controls:0, rel:0, modestbranding:1, iv_load_policy:3, fs:0, playsinline:1, disablekb:1 },
     events:{
       onReady:()=>{ ytReady=true; if(pendingLoad){const k=pendingLoad;pendingLoad=null;cueVideo(k);} },
       onStateChange:onPlayerState,
@@ -474,9 +483,35 @@ function cueVideo(key){
   try{ yt.cueVideoById(key); }catch(e){}
 }
 function onPlayerState(ev){
-  // 0 = ended : pour un extrait, on peut révéler doucement — on baisse juste le masque bas
-  if(ev.data===YT.PlayerState.PLAYING){ $("#vidLoad").classList.add("hidden"); }
-  if(ev.data===YT.PlayerState.ENDED){ $("#botmask").style.opacity=0; }
+  const S=YT.PlayerState;
+  if(ev.data===S.PLAYING){
+    $("#vidLoad").classList.add("hidden");
+    $("#vidctrls").classList.remove("hidden");
+    $("#ppBtn").textContent="⏸︎ Pause";
+  }else if(ev.data===S.PAUSED){
+    $("#ppBtn").textContent="▶︎ Reprendre";
+  }else if(ev.data===S.ENDED){
+    showEndedCover();   // masque l'écran de fin YouTube (vignettes + titres)
+  }
+}
+function showEndedCover(){
+  const c=$("#cover");
+  c.classList.remove("hidden");
+  c.querySelector(".big").textContent="🔚";
+  const b=$("#startClip");
+  b.textContent="↻ Revoir l'extrait";
+  b.onclick=replayCurrentClip;
+}
+function togglePP(){
+  try{
+    if(yt.getPlayerState()===YT.PlayerState.PLAYING) yt.pauseVideo();
+    else yt.playVideo();
+  }catch(e){}
+}
+function replayCurrentClip(){
+  $("#cover").classList.add("hidden");
+  try{ yt.unMute(); yt.setVolume(100); yt.seekTo(0,true); yt.playVideo(); }catch(e){}
+  $("#guess").focus();
 }
 function onPlayerError(){
   // vidéo bloquée / supprimée : on prévient et on remplace si possible
@@ -516,6 +551,7 @@ function startFilm(){
   $("#startClip").onclick = startClipHandler;
   $("#botmask").style.opacity = isClip ? 0 : 1; // sur une BA on masque aussi le bas (sous-titres/titre de fin)
   $("#vidLoad").classList.add("hidden");
+  $("#vidctrls").classList.add("hidden");
   cueVideo(f.videoKey);
   show("game");
   $("#guess").focus();
@@ -523,7 +559,7 @@ function startFilm(){
 function startClipHandler(){
   $("#cover").classList.add("hidden");
   $("#vidLoad").classList.remove("hidden");
-  try{ yt.playVideo(); }catch(e){}
+  try{ yt.unMute(); yt.setVolume(100); yt.playVideo(); }catch(e){}
   $("#guess").focus();
 }
 
@@ -736,6 +772,9 @@ document.addEventListener("DOMContentLoaded", ()=>{
   $("#skipBtn").onclick = ()=>doSkip(false);
   document.querySelector(".hints").addEventListener("click", e=>{ const b=e.target.closest("button"); if(b) useHint(b.dataset.hint,b); });
   $("#startClip").onclick = startClipHandler;
+  $("#ppBtn").onclick = togglePP;
+  $("#replayClip").onclick = replayCurrentClip;
+  $("#clickblock").addEventListener("contextmenu", e=>e.preventDefault());
 
   $("#nextBtn").onclick = nextFilm;
   $("#replayBtn").onclick = startGame;
