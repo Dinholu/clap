@@ -350,12 +350,15 @@ const state = {
   wrongIds:[], wrongTxt:[],   // propositions déjà tentées (fausses) pour le film en cours
 };
 
+// sorts : tri(s) TMDB tirés au sort pour ce niveau.
+//  vote_count.desc / vote_average.desc => films très célèbres (plus faciles)
+//  popularity.desc en pages profondes   => films moyennement connus, moins évidents
 const DIFF = {
-  facile:    {desc:"Grands succès très connus, récents et populaires.", vote:900,  pages:[1,6],  years:null},
-  normal:    {desc:"Des films connus, toutes époques.",                 vote:400,  pages:[1,18], years:null},
-  difficile: {desc:"Films plus pointus, cinéma du monde, classiques.",  vote:150,  pages:[3,22], years:[1950,2015]},
-  expert:    {desc:"Pépites, films d'auteur et raretés. Bon courage.",  vote:60,   pages:[6,40], years:[1940,2010]},
-  random:    {desc:"🎲 Surprise : chaque manche mélange tous les niveaux.", vote:300, pages:[1,25], years:null},
+  facile:    {desc:"Grands succès très connus, récents et populaires.", vote:900,  pages:[1,6],  years:null,          sorts:["vote_count.desc","vote_average.desc"]},
+  normal:    {desc:"Des films connus, toutes époques.",                 vote:400,  pages:[1,18], years:null,          sorts:["vote_count.desc","vote_average.desc","vote_count.desc","vote_average.desc","popularity.desc"]},
+  difficile: {desc:"Films plus pointus, cinéma du monde, classiques.",  vote:150,  pages:[3,22], years:[1950,2015],   sorts:["popularity.desc","popularity.desc","vote_count.desc","vote_average.desc"]},
+  expert:    {desc:"Pépites, films d'auteur et raretés. Bon courage.",  vote:60,   pages:[6,40], years:[1940,2010],   sorts:["popularity.desc","popularity.desc","popularity.desc","vote_average.desc"]},
+  random:    {desc:"🎲 Surprise : chaque manche mélange tous les niveaux.", vote:300, pages:[1,25], years:null,        sorts:["popularity.desc","vote_count.desc","vote_average.desc"]},
 };
 function pickCfg(){
   if(state.diff==="random"){ const k=["facile","normal","difficile","expert"]; return DIFF[k[rand(0,3)]]; }
@@ -472,9 +475,9 @@ async function buildRound(){
   for(let p=0;p<pagesNeeded;p++){
     const cfg=pickCfg();
     const page=rand(cfg.pages[0],cfg.pages[1]);
-    // la popularité « du moment » fait trop ressortir les blockbusters récents (Marvel…) :
-    // on la pioche rarement, au profit des films les plus vus / les mieux notés, plus variés.
-    const sort=shuffle(["vote_count.desc","vote_average.desc","vote_count.desc","vote_average.desc","popularity.desc"])[0];
+    // tri selon le niveau (cf. DIFF.sorts) : facile => films très célèbres,
+    // expert => popularité en pages profondes pour sortir des évidences.
+    const sort=shuffle((cfg.sorts||["vote_count.desc","vote_average.desc"]).slice())[0];
     const params={language:"fr-FR",sort_by:sort,page,"vote_count.gte":cfg.vote,include_adult:"false","with_runtime.gte":60};
     if(cfg.years){ params["primary_release_date.gte"]=cfg.years[0]+"-01-01"; params["primary_release_date.lte"]=cfg.years[1]+"-12-31"; }
     discReqs.push(tmdb("/discover/movie",params).catch(e=>{ if(/401|503|injoignable/.test(e.message)) throw e; return {results:[]}; }));
