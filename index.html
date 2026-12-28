@@ -409,13 +409,25 @@ async function tmdb(path, params={}){
 function rand(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
 function shuffle(arr){ for(let i=arr.length-1;i>0;i--){const j=rand(0,i);[arr[i],arr[j]]=[arr[j],arr[i]];} return arr; }
 
-function vidRank(v){ return v.type==="Trailer"?0:v.type==="Teaser"?1:2; }
+const GOOD_TYPES={Clip:1};  // uniquement des extraits : plus de bande-annonce/teaser (ils montrent le titre)
+// Écarte les montages amateurs / recaps à voix robotique repérables au nom.
+function junkName(name){
+  const n=(name||"").toLowerCase();
+  if(n.indexOf("#")>=0) return true;
+  if(/\b(in|en)\s*\d+\s*(min|mins|minute|minutes)\b/.test(n)) return true;
+  if(/\b(full|whole|entire)\s+movie\b/.test(n)) return true;
+  if(/\bfilm\s+(complet|entier)\b/.test(n)) return true;
+  return /\b(edit|edits|amv|fanmade|tiktok|tik\s*tok|shorts?|status|whatsapp|reels?|lyrics?|reaction|react|review|recap|recaps|summary|summarized|summarised|explained|explain|breakdown|compilation|montage|tribute|fmv|slowed|reverb|velocity|coub|mashup|narrated|narration|tts|r[eé]sum[eé]|expliqu[eé]e?)\b/.test(n);
+}
 function videoCandidates(videos){
-  const yt=(videos||[]).filter(v=>v.site==="YouTube"&&v.key);
-  const clips=yt.filter(v=>v.type==="Clip");
-  const rest=state.clipsOnly?[]:yt.filter(v=>v.type!=="Clip").sort((a,b)=>vidRank(a)-vidRank(b));
+  const isClip=v=>v.type==="Clip";
+  const yt=(videos||[]).filter(v=>v.site==="YouTube"&&v.key&&GOOD_TYPES[v.type]&&!junkName(v.name));
+  const typeRank=v=>isClip(v)?0:(v.type==="Trailer"?1:2);
+  // officiel d'abord, puis clip avant bande-annonce
+  const score=v=>(v.official?0:100)+(isClip(v)?0:10)+typeRank(v);
+  const pool=(state.clipsOnly?yt.filter(isClip):yt).slice().sort((a,b)=>score(a)-score(b));
   const seen=new Set(), out=[];
-  for(const v of clips.concat(rest)){ if(!seen.has(v.key)){ seen.add(v.key); out.push({key:v.key, kind:v.type==="Clip"?"clip":"trailer"}); } }
+  for(const v of pool){ if(!seen.has(v.key)){ seen.add(v.key); out.push({key:v.key, kind:isClip(v)?"clip":"trailer"}); } }
   return out;
 }
 // Vérifie qu'une vidéo YouTube est bien intégrable (sinon on l'évite).
