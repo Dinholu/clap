@@ -79,13 +79,13 @@
   .num{font-size:36px}
   .playerwrap{grid-area:video;position:relative;width:100%;min-width:0;max-width:100%;aspect-ratio:16/9;background:var(--ink);overflow:hidden;border-radius:14px}
   #player,.playerwrap iframe{position:absolute !important;inset:0 !important;width:100% !important;height:100% !important;max-width:100% !important;border:0}
-  .titlemask{position:absolute;top:0;left:0;right:0;height:clamp(56px,22%,80px);background:linear-gradient(180deg,var(--ink) 0,var(--ink) 40px,rgba(28,16,51,0) 100%);z-index:4;pointer-events:none}
+  .titlemask{position:absolute;top:0;left:0;right:0;height:clamp(40px,12%,60px);background:var(--ink);z-index:4;pointer-events:none}
   .botmask{position:absolute;bottom:0;left:0;right:0;height:44px;background:linear-gradient(rgba(28,16,51,0),var(--ink) 75%);z-index:4;pointer-events:none;opacity:0}
   .clickblock{position:absolute;inset:0;z-index:5;background:transparent}
   .vidctrls{position:absolute;right:14px;bottom:12px;display:flex;gap:8px;z-index:11}
   .playerwrap:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0}
   .playerwrap:-webkit-full-screen{width:100vw;height:100vh;border-radius:0}
-  .vidbadge{position:absolute;top:10px;left:12px;z-index:6;font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);padding:5px 11px;border-radius:999px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .vidbadge{position:absolute;top:12px;left:18px;z-index:6;font-size:16px;font-weight:700;color:#fff}
   .cover{position:absolute;inset:0;z-index:10;background:var(--ink);display:flex;align-items:center;justify-content:center}
   .loadcover{position:absolute;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;background:rgba(28,16,51,.85)}
   .spinner{width:44px;height:44px;border-radius:50%;border:5px solid rgba(255,255,255,.25);border-top-color:var(--yellow);animation:spin 1s linear infinite}
