@@ -206,7 +206,7 @@
                 <button class="opt" data-lang="fr" aria-pressed="false">VF de préférence</button>
               </div>
             </div>
-            <label style="display:flex;gap:12px;align-items:center;min-height:48px;font-size:16px;font-weight:600;line-height:1.4"><input type="checkbox" id="clipsOnly" style="width:24px;height:24px;margin:0;accent-color:#1c1033;flex:0 0 auto"><span>Vraies scènes uniquement, sans bande-annonce</span></label>
+            <label style="display:flex;gap:12px;align-items:center;min-height:48px;font-size:16px;font-weight:600;line-height:1.4"><input type="checkbox" id="allowUnofficial" style="width:24px;height:24px;margin:0;accent-color:#1c1033;flex:0 0 auto"><span>Inclure aussi les extraits non officiels (plus de films, qualité variable)</span></label>
           </div>
         </details>
 
@@ -332,7 +332,7 @@ const LS_BEST = "dlf_best_v1";
 const LS_GAME = "dlf_game_v1";
 
 const state = {
-  diff:"normal", mode:"30", lang:"any", clipsOnly:false,
+  diff:"normal", mode:"30", lang:"any", allowUnofficial:false,
   round:[], i:0, score:0, good:0, played:0, recap:[],
   cur:null, curPoints:100, hintsUsed:{}, tries:0, cancelled:false,
 };
@@ -358,7 +358,7 @@ function saveGame(phase){
   try{
     localStorage.setItem(LS_GAME, JSON.stringify({
       v:1, phase:phase, savedAt:Date.now(),
-      diff:state.diff, mode:state.mode, lang:state.lang, clipsOnly:state.clipsOnly,
+      diff:state.diff, mode:state.mode, lang:state.lang, allowUnofficial:state.allowUnofficial,
       round:state.round, i:state.i, score:state.score, good:state.good, played:state.played,
       recap:state.recap, curPoints:state.curPoints, tries:state.tries, hintsUsed:state.hintsUsed
     }));
@@ -425,7 +425,9 @@ function videoCandidates(videos){
   const typeRank=v=>isClip(v)?0:(v.type==="Trailer"?1:2);
   // officiel d'abord, puis clip avant bande-annonce
   const score=v=>(v.official?0:100)+(isClip(v)?0:10)+typeRank(v);
-  const pool=(state.clipsOnly?yt.filter(isClip):yt).slice().sort((a,b)=>score(a)-score(b));
+  let pool=yt.slice();
+  if(!state.allowUnofficial) pool=pool.filter(v=>v.official);  // par défaut : extraits officiels uniquement
+  pool.sort((a,b)=>score(a)-score(b));
   const seen=new Set(), out=[];
   for(const v of pool){ if(!seen.has(v.key)){ seen.add(v.key); out.push({key:v.key, kind:isClip(v)?"clip":"trailer"}); } }
   return out;
@@ -451,7 +453,7 @@ async function buildRound(){
   $("#loadMsg").textContent="sélection des films…";
 
   // 1) Découverte : toutes les pages en parallèle
-  const pagesNeeded=state.clipsOnly?8:5;
+  const pagesNeeded=state.allowUnofficial?6:8;
   const discReqs=[];
   for(let p=0;p<pagesNeeded;p++){
     const cfg=pickCfg();
@@ -508,7 +510,7 @@ async function buildRound(){
   });
   if(fatal) throw fatal;
   if(state.cancelled) return;
-  if(found.length===0) throw new Error("Aucun extrait trouvé. Essaie une difficulté plus facile, ou décoche « vraies scènes uniquement ».");
+  if(found.length===0) throw new Error("Aucun extrait officiel trouvé. Essaie une difficulté plus facile, ou coche « inclure aussi les extraits non officiels ».");
   return shuffle(found);
 }
 
@@ -733,7 +735,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
   segHandler("diffSeg","diff");
   segHandler("modeSeg","mode");
   segHandler("langSeg","lang");
-  $("#clipsOnly").onchange=e=>{ state.clipsOnly=e.target.checked; };
+  $("#allowUnofficial").onchange=e=>{ state.allowUnofficial=e.target.checked; };
 
   $("#playBtn").onclick=startGame;
   $("#cancelLoad").onclick=()=>{ state.cancelled=true; clearGame(); show("home"); };
@@ -770,7 +772,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
   try{
     const saved=loadGame();
     if(saved && saved.v===1 && Array.isArray(saved.round) && saved.round.length){
-      state.diff=saved.diff; state.mode=saved.mode; state.lang=saved.lang; state.clipsOnly=!!saved.clipsOnly;
+      state.diff=saved.diff; state.mode=saved.mode; state.lang=saved.lang; state.allowUnofficial=!!saved.allowUnofficial;
       state.round=saved.round; state.i=saved.i|0; state.score=saved.score|0; state.good=saved.good|0;
       state.played=saved.played|0; state.recap=Array.isArray(saved.recap)?saved.recap:[];
       state.curPoints=typeof saved.curPoints==="number"?saved.curPoints:100;
