@@ -15,9 +15,9 @@
   body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--ink);color:var(--ink);-webkit-font-smoothing:antialiased}
   .app{container-type:inline-size;width:100%}
 
-  .screen{min-height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;overflow-x:hidden;
+  .screen{height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;
     padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-  .scr{flex:1 1 auto;width:100%;max-width:1280px;margin:0 auto;box-sizing:border-box;padding:24px;display:flex;flex-direction:column}
+  .scr{flex:1 1 auto;min-height:0;width:100%;max-width:1280px;margin:0 auto;box-sizing:border-box;padding:20px;display:flex;flex-direction:column;overflow-y:auto}
   .hidden{display:none !important}
   .big{margin:0;font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;line-height:1.08}
 
@@ -56,7 +56,7 @@
   .clap{padding-top:6%}
   .arm{height:clamp(26px,8cqw,40px);border-radius:6px}
   .arm.up{transform:rotate(-5deg);transform-origin:0 100%;animation:clap 4.5s cubic-bezier(.5,0,.2,1) infinite}
-  .logo{font-size:clamp(56px,28cqw,150px);white-space:nowrap}
+  .logo{font-size:clamp(64px,35cqw,170px);white-space:nowrap}
   details.set{border:0}
   details.set summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:17px;list-style:none}
   details.set summary::-webkit-details-marker{display:none}
@@ -67,13 +67,13 @@
 
   /* ---------- LOADING ---------- */
   .load{display:flex;flex-direction:column;justify-content:space-between;gap:28px;flex:1}
-  .count{font-size:clamp(64px,26cqw,220px);white-space:nowrap;line-height:1}
+  .count{font-size:clamp(72px,36cqw,300px);white-space:nowrap;line-height:1}
   .bar{height:44px;border-radius:8px;overflow:hidden;background:var(--orange2)}
   .bar>.fill{height:100%;overflow:hidden;transition:width .4s}
   .spinwrap{display:none}
 
   /* ---------- GAME ---------- */
-  .game{display:grid;gap:18px;align-content:start;grid-template-areas:"head" "video" "guess" "hints" "pass";flex:1}
+  .game{display:grid;gap:14px;align-content:start;grid-template-areas:"head" "video" "guess" "hints" "pass";flex:1}
   .prog{height:14px;background:var(--blue2);overflow:hidden}
   .prog>.fill{height:100%;overflow:hidden;transition:width .4s}
   .num{font-size:36px}
@@ -83,17 +83,19 @@
   .titlemask{position:absolute;top:0;left:0;right:0;height:clamp(40px,12%,60px);background:var(--ink);z-index:4;pointer-events:none}
   .botmask{position:absolute;bottom:0;left:0;right:0;height:44px;background:linear-gradient(rgba(28,16,51,0),var(--ink) 75%);z-index:4;pointer-events:none;opacity:0}
   .clickblock{position:absolute;inset:0;z-index:5;background:transparent}
-  .vidctrls{position:absolute;right:14px;bottom:12px;display:flex;gap:8px;z-index:8}
+  .vidctrls{position:absolute;right:14px;bottom:12px;display:flex;gap:8px;z-index:11}
+  .playerwrap:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0}
+  .playerwrap:-webkit-full-screen{width:100vw;height:100vh;border-radius:0}
   .vidbadge{position:absolute;top:12px;left:18px;z-index:6;font-size:16px;font-weight:700;color:#fff}
   .cover{position:absolute;inset:0;z-index:10;background:var(--ink);display:flex;align-items:center;justify-content:center}
   .loadcover{position:absolute;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;background:rgba(28,16,51,.85)}
   .spinner{width:44px;height:44px;border-radius:50%;border:5px solid rgba(255,255,255,.25);border-top-color:var(--yellow);animation:spin 1s linear infinite}
 
-  .guesscard{grid-area:guess;align-self:start;background:#fff;border-radius:16px;overflow:hidden;color:var(--ink)}
+  .guesscard{grid-area:guess;align-self:start;background:#fff;border-radius:16px;color:var(--ink);position:relative}
   .guessrow{display:flex;gap:8px;padding:8px}
   .guessrow input{flex:1 1 auto;min-width:0;height:52px;padding:0 10px;border:0;background:transparent;color:var(--ink);font-size:22px;font-weight:700}
   .valider{flex:0 0 auto;min-height:52px;padding:0 18px;border-radius:12px;background:var(--ink);color:#fff;font-size:17px;font-weight:800;border:0;display:flex;align-items:center}
-  .aclist{display:flex;flex-direction:column}
+  .aclist{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;display:flex;flex-direction:column;background:#fff;border-radius:14px;overflow:hidden;overflow-y:auto;max-height:46vh;box-shadow:0 16px 40px rgba(28,16,51,.4)}
   .sug{width:100%;min-height:52px;padding:8px 16px;border:0;color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;font-size:17px;background:transparent;font-weight:600}
   .sug.on{background:var(--yellow);font-weight:800}
   .sug .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -109,15 +111,15 @@
 
   /* ---------- REVEAL ---------- */
   .iris{flex:1;display:flex;flex-direction:column;color:var(--ink)}
-  .rev{display:flex;flex-direction:column;gap:20px;justify-content:center;align-items:center;text-align:center;flex:1}
-  .yes{font-size:clamp(44px,18cqw,150px)}
-  .revposter{width:min(55vw,220px);aspect-ratio:2/3;border-radius:14px;object-fit:cover;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
-  .pts{font-size:min(19cqw,96px)}
-  .film{font-size:clamp(30px,8cqw,60px)}
+  .rev{display:grid;gap:16px;align-content:center;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"t t" "poster pts" "info info" "next next";flex:1}
+  .yes{font-size:clamp(44px,22cqw,140px);grid-area:t}
+  .revposter{grid-area:poster;align-self:center;width:100%;aspect-ratio:2/3;border-radius:14px;object-fit:cover;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+  .pts{font-size:clamp(48px,19cqw,96px)}
+  .film{font-size:clamp(28px,8cqw,60px)}
 
   /* ---------- END ---------- */
   .end{display:grid;gap:22px;align-content:space-between;flex:1}
-  .score{font-size:clamp(72px,34cqw,260px);white-space:nowrap}
+  .score{font-size:clamp(80px,44cqw,300px);white-space:nowrap}
   .statline{margin:0;font-size:20px;font-weight:600;line-height:1.4}
   .rec{display:inline-block;font-weight:800;background:var(--yellow);padding:2px 10px;border-radius:8px}
   .recap{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
@@ -155,7 +157,8 @@
     .num{font-size:54px}
     .hints{grid-template-columns:repeat(4,minmax(0,1fr))}
     .hintslots{grid-template-columns:repeat(4,minmax(0,1fr))}
-    .rev{flex-direction:row;flex-wrap:wrap;gap:6cqw}
+    .rev{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);column-gap:6cqw;row-gap:18px;grid-template-areas:"poster t" "poster info" "poster pts" "poster next"}
+    .revposter{max-height:74vh;width:auto;justify-self:center}
     .end{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:6cqw;align-content:center;align-items:center}
   }
 </style>
@@ -171,7 +174,7 @@
           <div class="arm up" style="background:repeating-linear-gradient(115deg,#1c1033 0 28px,#fff 28px 56px)"></div>
           <div class="arm" style="background:repeating-linear-gradient(65deg,#1c1033 0 28px,#fff 28px 56px)"></div>
         </div>
-        <h1 class="big logo" aria-label="Clap !"><span class="ltr" style="--i:0">C</span><span class="ltr" style="--i:1">l</span><span class="ltr" style="--i:2">a</span><span class="ltr" style="--i:3">p</span>&nbsp;<span class="ltr" style="--i:5">!</span></h1>
+        <h1 class="big logo" aria-label="Clap !"><span class="ltr" style="--i:0">C</span><span class="ltr" style="--i:1">l</span><span class="ltr" style="--i:2">a</span><span class="ltr" style="--i:3">p</span><span class="ltr" style="--i:4">!</span></h1>
         <p style="margin:0;font-size:20px;font-weight:600;line-height:1.4">Un court extrait. À toi de trouver le film.</p>
       </div>
 
@@ -242,9 +245,10 @@
         <div class="botmask" id="botmask"></div>
         <div class="clickblock" id="clickblock"></div>
         <span class="vidbadge" id="vidBadge">Extrait</span>
-        <div class="vidctrls hidden" id="vidctrls">
+        <div class="vidctrls" id="vidctrls">
           <button class="round" id="ppBtn" aria-label="Pause"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"></path></svg></button>
           <button class="round" id="replayClip" aria-label="Revoir l'extrait"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"></path></svg></button>
+          <button class="round" id="fsBtn" aria-label="Plein écran"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"></path></svg></button>
         </div>
         <div class="cover" id="cover">
           <button class="go" id="startClip"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"></path></svg>Lancer l'extrait</button>
@@ -282,16 +286,16 @@
       <div class="scr rev">
         <h1 class="big yes" id="verdict">Trouvé !</h1>
         <img class="revposter" id="revPoster" alt="" src="">
-        <div>
+        <div style="grid-area:pts;align-self:end">
           <div class="big pts" id="revPoints">+80</div>
           <div style="font-size:20px;font-weight:700">points</div>
         </div>
-        <div>
+        <div style="grid-area:info">
           <h2 class="big film" id="revTitle">Titre</h2>
           <p id="revMeta" style="margin:6px 0 0;font-size:18px;font-weight:500;line-height:1.45"></p>
           <p id="revOrig" style="margin:2px 0 0;font-size:15px;font-style:italic;opacity:.8"></p>
         </div>
-        <button class="main" id="nextBtn" style="background:var(--ink);color:#fff">Film suivant</button>
+        <button class="main" id="nextBtn" style="grid-area:next;background:var(--ink);color:#fff">Film suivant</button>
       </div>
     </div>
   </section>
@@ -476,7 +480,7 @@ window.onYouTubeIframeAPIReady=function(){
 function cueVideo(key){ if(!ytReady){ pendingLoad=key; return; } try{ yt.cueVideoById(key); }catch(e){} }
 function onPlayerState(ev){
   const S=YT.PlayerState;
-  if(ev.data===S.PLAYING){ $("#vidLoad").classList.add("hidden"); $("#vidctrls").classList.remove("hidden"); setPP(true); }
+  if(ev.data===S.PLAYING){ $("#vidLoad").classList.add("hidden"); setPP(true); }
   else if(ev.data===S.PAUSED){ setPP(false); }
   else if(ev.data===S.ENDED){ showEndedCover(); }
 }
@@ -494,6 +498,14 @@ function showEndedCover(){
 }
 function togglePP(){ try{ if(yt.getPlayerState()===YT.PlayerState.PLAYING) yt.pauseVideo(); else yt.playVideo(); }catch(e){} }
 function replayCurrentClip(){ $("#cover").classList.add("hidden"); try{ yt.unMute(); yt.setVolume(100); yt.seekTo(0,true); yt.playVideo(); }catch(e){} $("#guess").focus(); }
+function toggleFullscreen(){
+  const el=document.querySelector(".playerwrap"); if(!el) return;
+  const fs=document.fullscreenElement||document.webkitFullscreenElement;
+  try{
+    if(fs){ (document.exitFullscreen||document.webkitExitFullscreen).call(document); }
+    else{ (el.requestFullscreen||el.webkitRequestFullscreen).call(el); }
+  }catch(e){}
+}
 function onPlayerError(){
   // filet de sécurité (ex. blocage par région non détecté à la préparation) :
   // on passe au film suivant SANS compter d'erreur.
@@ -522,7 +534,6 @@ function startFilm(){
   b.onclick=startClipHandler;
   $("#botmask").style.opacity=isClip?0:1;
   $("#vidLoad").classList.add("hidden");
-  $("#vidctrls").classList.add("hidden");
   cueVideo(f.videoKey);
   show("game");
   $("#guess").focus();
@@ -693,6 +704,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
   $("#startClip").onclick=startClipHandler;
   $("#ppBtn").onclick=togglePP;
   $("#replayClip").onclick=replayCurrentClip;
+  $("#fsBtn").onclick=toggleFullscreen;
   $("#clickblock").addEventListener("contextmenu", e=>e.preventDefault());
 
   $("#nextBtn").onclick=nextFilm;
