@@ -11,7 +11,7 @@
     --orange:#ff6f4a; --orange2:#ffa88f; --green:#2bd483; --pink:#ff9ad2; --white:#fff;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%}
+  html,body{margin:0;height:100%;width:100%;max-width:100%;overflow-x:hidden}
   body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--ink);color:var(--ink);-webkit-font-smoothing:antialiased}
   .app{container-type:inline-size;width:100%}
 
@@ -73,12 +73,12 @@
   .spinwrap{display:none}
 
   /* ---------- GAME ---------- */
-  .game{display:grid;gap:14px;align-content:start;grid-template-areas:"head" "video" "guess" "hints" "pass";flex:1}
+  .game{display:grid;gap:14px;align-content:start;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "video" "guess" "hints" "pass";flex:1}
   .prog{height:14px;background:var(--blue2);overflow:hidden}
   .prog>.fill{height:100%;overflow:hidden;transition:width .4s}
   .num{font-size:36px}
-  .playerwrap{grid-area:video;position:relative;width:100%;aspect-ratio:16/9;background:var(--ink);overflow:hidden;border-radius:14px}
-  #player,#player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .playerwrap{grid-area:video;position:relative;width:100%;min-width:0;max-width:100%;aspect-ratio:16/9;background:var(--ink);overflow:hidden;border-radius:14px}
+  .playerwrap>div,.playerwrap iframe{position:absolute !important;inset:0 !important;width:100% !important;height:100% !important;max-width:100% !important;border:0}
   .titlemask{position:absolute;top:0;left:0;right:0;height:clamp(40px,12%,60px);background:var(--ink);z-index:4;pointer-events:none}
   .botmask{position:absolute;bottom:0;left:0;right:0;height:44px;background:linear-gradient(rgba(28,16,51,0),var(--ink) 75%);z-index:4;pointer-events:none;opacity:0}
   .clickblock{position:absolute;inset:0;z-index:5;background:transparent}
@@ -472,6 +472,7 @@ let yt=null, ytReady=false, pendingLoad=null;
 window.onYouTubeIframeAPIReady=function(){
   yt=new YT.Player("player",{
     host:"https://www.youtube-nocookie.com",
+    width:"100%", height:"100%",
     playerVars:{controls:0,rel:0,modestbranding:1,iv_load_policy:3,fs:0,playsinline:1,disablekb:1},
     events:{ onReady:()=>{ ytReady=true; if(pendingLoad){const k=pendingLoad;pendingLoad=null;cueVideo(k);} }, onStateChange:onPlayerState, onError:onPlayerError }
   });
