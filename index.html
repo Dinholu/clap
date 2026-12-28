@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Clap ! · Devine le film</title>
+<style>
+  :root{
+    --bg:#0b0d12; --bg2:#12151d; --card:#161a24; --line:#232838;
+    --txt:#eef1f7; --muted:#9aa3b5; --accent:#e5b53a; --accent2:#f2c94c;
+    --good:#43c27a; --bad:#e05a5a; --radius:16px;
+    --maxw:780px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(1200px 600px at 50% -10%, #1a2030 0%, var(--bg) 60%);
+    color:var(--txt); min-height:100dvh;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:18px 16px 40px;}
+  h1{font-size:clamp(26px,6vw,40px);margin:.2em 0 .1em;letter-spacing:-.5px}
+  h1 .pop{color:var(--accent)}
+  .sub{color:var(--muted);margin:0 0 22px;font-size:15px;line-height:1.5}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;}
+  .card + .card{margin-top:14px}
+  label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px;font-weight:600;letter-spacing:.3px;text-transform:uppercase}
+  input[type=text],input[type=password]{
+    width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);
+    background:var(--bg2);color:var(--txt);font-size:16px;outline:none;
+  }
+  input:focus{border-color:var(--accent)}
+  .btn{
+    appearance:none;border:none;cursor:pointer;font-weight:700;font-size:16px;
+    padding:13px 18px;border-radius:12px;background:var(--accent);color:#1a1405;
+    transition:transform .05s ease, filter .15s ease; letter-spacing:.2px;
+  }
+  .btn:hover{filter:brightness(1.07)}
+  .btn:active{transform:translateY(1px)}
+  .btn.block{width:100%;display:block}
+  .btn.lg{padding:16px 20px;font-size:18px}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
+  .btn.sm{padding:9px 12px;font-size:14px;border-radius:10px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row.tight{gap:8px}
+  .grow{flex:1 1 auto;min-width:0}
+  .seg{display:flex;gap:8px;flex-wrap:wrap}
+  .seg button{
+    flex:1 1 auto;min-width:92px;padding:11px 10px;border-radius:12px;border:1px solid var(--line);
+    background:var(--bg2);color:var(--muted);font-weight:600;cursor:pointer;font-size:14px;
+  }
+  .seg button.on{background:var(--accent);color:#1a1405;border-color:var(--accent)}
+  .check{display:flex;align-items:center;gap:10px;cursor:pointer;color:var(--txt);font-size:15px;margin-top:4px}
+  .check input{width:20px;height:20px;accent-color:var(--accent)}
+  .muted{color:var(--muted)}
+  .small{font-size:13px}
+  a{color:var(--accent2)}
+  .hidden{display:none !important}
+
+  /* ---- player ---- */
+  .playerwrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+  #player{position:absolute;inset:0;width:100%;height:100%}
+  #player iframe{width:100%;height:100%}
+  .titlemask{position:absolute;top:0;left:0;right:0;height:64px;background:linear-gradient(#000 55%,rgba(0,0,0,0));z-index:4;pointer-events:none}
+  .botmask{position:absolute;bottom:0;left:0;right:0;height:46px;background:linear-gradient(rgba(0,0,0,0),#000 70%);z-index:4;pointer-events:none;opacity:0;transition:opacity .2s}
+  .cover{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(6,8,12,.86);text-align:center;padding:16px}
+  .cover .big{font-size:60px;line-height:1}
+  .playbtn{font-size:17px}
+  .loadcover{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;background:rgba(6,8,12,.9);color:var(--muted)}
+  .spinner{width:42px;height:42px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--accent);animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.4px;
+    padding:5px 10px;border-radius:999px;text-transform:uppercase}
+  .badge.clip{background:rgba(67,194,122,.15);color:var(--good);border:1px solid rgba(67,194,122,.35)}
+  .badge.trailer{background:rgba(229,181,58,.14);color:var(--accent);border:1px solid rgba(229,181,58,.35)}
+
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+  .pill{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px}
+  .pill b{color:var(--accent)}
+  .progressbar{height:6px;border-radius:999px;background:var(--line);overflow:hidden;margin:10px 0 2px}
+  .progressbar > i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+
+  .guessrow{display:flex;gap:10px;margin-top:14px}
+  .acwrap{position:relative}
+  .acwrap input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--txt);font-size:16px;outline:none}
+  .acwrap input:focus{border-color:var(--accent)}
+  .aclist{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow-y:auto;max-height:330px;box-shadow:0 14px 34px rgba(0,0,0,.55)}
+  .acitem{display:flex;align-items:center;gap:11px;padding:8px 11px;cursor:pointer;border-bottom:1px solid var(--line)}
+  .acitem:last-child{border-bottom:none}
+  .acitem.on,.acitem:hover{background:var(--bg2)}
+  .acitem img{width:34px;height:51px;object-fit:cover;border-radius:6px;flex:0 0 auto;background:#000}
+  .acitem .noimg{width:34px;height:51px;display:flex;align-items:center;justify-content:center;border-radius:6px;background:var(--bg2);flex:0 0 auto}
+  .acitem .actitle{flex:1 1 auto;font-weight:600;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .acitem .acyear{color:var(--muted);font-size:13px;flex:0 0 auto}
+  .hints{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .hintslots{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+  .hintline{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;display:flex;gap:10px;align-items:center}
+  .hintline .k{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.4px;min-width:74px}
+  .posterhint{display:flex;gap:14px;align-items:center}
+  .posterhint img{width:92px;border-radius:10px;border:1px solid var(--line);filter:blur(7px);transition:filter .4s}
+  .posterhint img.clear{filter:none}
+  .feedback{margin-top:12px;font-weight:700;min-height:22px}
+  .feedback.good{color:var(--good)}
+  .feedback.bad{color:#ff8a8a}
+
+  .reveal{text-align:center}
+  .reveal .poster{width:140px;border-radius:12px;border:1px solid var(--line);margin:4px auto 10px;display:block}
+  .reveal h2{margin:.1em 0}
+  .reveal .orig{color:var(--muted);margin:.1em 0 .4em;font-style:italic}
+  .verdict{font-size:22px;font-weight:800;margin:6px 0}
+  .verdict.good{color:var(--good)}
+  .verdict.bad{color:#ff8a8a}
+
+  .final{text-align:center;padding:10px 0}
+  .scorebig{font-size:64px;font-weight:800;color:var(--accent);line-height:1}
+  .statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+  .stat{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .stat .n{font-size:26px;font-weight:800}
+  .stat .l{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+
+  details{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:14px}
+  details summary{cursor:pointer;font-weight:700}
+  details ol{margin:10px 0 0;padding-left:20px;line-height:1.7}
+  .err{color:#ff8a8a;background:rgba(224,90,90,.1);border:1px solid rgba(224,90,90,.4);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:14px}
+  .foot{color:var(--muted);font-size:12px;text-align:center;margin-top:26px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ ÉCRAN ACCUEIL ============ -->
+  <section id="home">
+    <h1>🎬 <span class="pop">Clap&nbsp;!</span></h1>
+    <p class="sub">Regarde un extrait (ou, à défaut, une bande-annonce) et retrouve le titre. Tu tapes, une liste de films te propose les titres (zéro faute d'orthographe possible). Catalogue mondial via TMDB — jamais les mêmes. Clé API lue depuis le fichier <code>.env</code> (voir README).</p>
+
+    <div class="card" id="setupcard">
+      <label>Difficulté</label>
+      <div class="seg" id="diffSeg">
+        <button data-diff="facile">Facile</button>
+        <button data-diff="normal" class="on">Normal</button>
+        <button data-diff="difficile">Difficile</button>
+        <button data-diff="expert">Expert</button>
+        <button data-diff="random">🎲 Aléatoire</button>
+      </div>
+      <p class="small muted" style="margin:8px 0 16px" id="diffDesc"></p>
+
+      <label>Format</label>
+      <div class="seg" id="modeSeg">
+        <button data-mode="30" class="on">Manche de 30</button>
+        <button data-mode="unlimited">Illimité</button>
+      </div>
+
+      <label style="margin-top:16px">Langue des extraits</label>
+      <div class="seg" id="langSeg">
+        <button data-lang="any" class="on">Peu importe</button>
+        <button data-lang="fr">VF de préférence</button>
+      </div>
+
+      <label class="check" style="margin-top:16px">
+        <input type="checkbox" id="clipsOnly">
+        <span>Vrais extraits de scènes uniquement <span class="muted small">(sinon : extrait si dispo, sinon bande-annonce — plus de choix)</span></span>
+      </label>
+
+      <button class="btn lg block" id="playBtn" style="margin-top:18px">▶︎ Jouer</button>
+      <p class="small muted" id="bestLine" style="margin:10px 0 0;text-align:center"></p>
+    </div>
+
+    <div class="err hidden" id="homeErr"></div>
+    <p class="foot">Données & vidéos fournies par The Movie Database (TMDB) et YouTube. Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.</p>
+  </section>
+
+  <!-- ============ ÉCRAN CHARGEMENT ============ -->
+  <section id="loading" class="hidden">
+    <h1>On prépare la manche…</h1>
+    <p class="sub" id="loadMsg">Sélection des films…</p>
+    <div class="progressbar"><i id="loadBar"></i></div>
+    <button class="btn ghost sm" id="cancelLoad" style="margin-top:16px">Annuler</button>
+    <div class="err hidden" id="loadErr"></div>
+  </section>
+
+  <!-- ============ ÉCRAN JEU ============ -->
+  <section id="game" class="hidden">
+    <div class="topbar">
+      <span class="pill" id="progPill">Film <b id="curN">1</b> / <span id="totN">30</span></span>
+      <span class="pill">Score <b id="scoreN">0</b></span>
+    </div>
+    <div class="progressbar"><i id="gameBar"></i></div>
+
+    <div class="playerwrap" style="margin-top:12px">
+      <div id="player"></div>
+      <div class="titlemask"></div>
+      <div class="botmask" id="botmask"></div>
+      <div class="cover" id="cover">
+        <span class="badge" id="vidBadge">Extrait</span>
+        <div class="big">🎞️</div>
+        <button class="btn playbtn" id="startClip">▶︎ Lancer l'extrait</button>
+        <span class="small muted">Devine le titre. Indices possibles ci-dessous.</span>
+      </div>
+      <div class="loadcover hidden" id="vidLoad"><div class="spinner"></div></div>
+    </div>
+
+    <div id="playPanel">
+      <div class="guessrow">
+        <div class="grow acwrap">
+          <input id="guess" type="text" placeholder="Tape un titre, puis choisis dans la liste…" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <div class="aclist hidden" id="acList"></div>
+        </div>
+        <button class="btn" id="submitGuess">Valider</button>
+      </div>
+      <div class="feedback" id="feedback"></div>
+
+      <div class="hints">
+        <button class="btn ghost sm" data-hint="info">Genre + année (−20)</button>
+        <button class="btn ghost sm" data-hint="initial">Initiale & longueur (−20)</button>
+        <button class="btn ghost sm" data-hint="poster">Affiche floutée (−20)</button>
+        <button class="btn ghost sm" data-hint="cast">Casting (−20)</button>
+      </div>
+      <div class="hintslots" id="hintSlots"></div>
+
+      <div class="row" style="margin-top:16px">
+        <button class="btn ghost grow" id="skipBtn">Passer / Je donne ma langue</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ÉCRAN RÉVÉLATION ============ -->
+  <section id="revealScr" class="hidden">
+    <div class="reveal card">
+      <div class="verdict" id="verdict"></div>
+      <img class="poster" id="revPoster" alt="" src="">
+      <h2 id="revTitle"></h2>
+      <p class="orig" id="revOrig"></p>
+      <p class="muted" id="revMeta"></p>
+      <p id="revPoints" style="font-weight:700"></p>
+      <button class="btn lg block" id="nextBtn" style="margin-top:12px">Film suivant →</button>
+    </div>
+  </section>
+
+  <!-- ============ ÉCRAN FIN ============ -->
+  <section id="endScr" class="hidden">
+    <div class="final">
+      <h1 id="endTitle">Manche terminée !</h1>
+      <div class="scorebig" id="endScore">0</div>
+      <span class="muted">points</span>
+      <div class="statgrid">
+        <div class="stat"><div class="n" id="endGood">0</div><div class="l">Trouvés</div></div>
+        <div class="stat"><div class="n" id="endTotal">0</div><div class="l">Films</div></div>
+        <div class="stat"><div class="n" id="endAcc">0%</div><div class="l">Réussite</div></div>
+      </div>
+      <p class="muted" id="endBest"></p>
+      <button class="btn lg block" id="replayBtn" style="margin-top:12px">Rejouer</button>
+      <button class="btn ghost block" id="homeBtn" style="margin-top:10px">Réglages</button>
+
+      <details id="recap">
+        <summary>Revoir les films de la manche</summary>
+        <ol id="recapList"></ol>
+      </details>
+    </div>
+  </section>
+
+</div>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+"use strict";
+/* ============================================================
+   Devine le film — appli autonome (TMDB + YouTube)
+   ============================================================ */
+
+const IMG = "https://image.tmdb.org/t/p/";
+const LS_BEST = "dlf_best_v1";
+
+const state = {
+  diff: "normal",
+  mode: "30",
+  lang: "any",
+  clipsOnly: false,
+  round: [],
+  i: 0,
+  score: 0,
+  good: 0,
+  played: 0,
+  recap: [],
+  cur: null,
+  curPoints: 100,
+  hintsUsed: {},
+  tries: 0,
+  cancelled: false,
+};
+
+const DIFF = {
+  facile:    {desc:"Grands succès très connus, récents et populaires.", vote:900,  pages:[1,3],  years:null},
+  normal:    {desc:"Un bon mélange de films connus, toutes époques.",   vote:400,  pages:[1,10], years:null},
+  difficile: {desc:"Films plus pointus, cinéma du monde, classiques.",  vote:150,  pages:[3,22], years:[1950,2015]},
+  expert:    {desc:"Pépites, films d'auteur et raretés. Bon courage.",  vote:60,   pages:[6,40], years:[1940,2010]},
+  random:    {desc:"🎲 Surprise : chaque manche mélange tous les niveaux.", vote:300, pages:[1,25], years:null},
+};
+function pickCfg(){
+  if(state.diff==="random"){
+    const keys=["facile","normal","difficile","expert"];
+    return DIFF[keys[rand(0,keys.length-1)]];
+  }
+  return DIFF[state.diff];
+}
+
+/* ---------- utilitaires DOM ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+function show(id){ ["home","loading","game","revealScr","endScr"].forEach(s=>$("#"+s).classList.add("hidden")); $("#"+id).classList.remove("hidden"); window.scrollTo(0,0); }
+
+/* ---------- normalisation & comparaison des titres ---------- */
+function normalize(str){
+  return (str||"")
+    .toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g,"")      // accents
+    .replace(/&/g," et ")
+    .replace(/[^a-z0-9 ]+/g," ")                          // ponctuation
+    .replace(/\b(le|la|les|l|un|une|des|de|du|the|a|an)\b/g," ") // articles
+    .replace(/\s+/g," ").trim();
+}
+function lev(a,b){
+  const m=a.length,n=b.length;
+  if(!m) return n; if(!n) return m;
+  let prev=Array.from({length:n+1},(_,i)=>i), cur=new Array(n+1);
+  for(let i=1;i<=m;i++){
+    cur[0]=i;
+    for(let j=1;j<=n;j++){
+      const cost=a[i-1]===b[j-1]?0:1;
+      cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+cost);
+    }
+    [prev,cur]=[cur,prev];
+  }
+  return prev[n];
+}
+function titleMatches(guess, film){
+  const g = normalize(guess);
+  if(!g) return false;
+  const cands = [film.title, film.original_title].filter(Boolean).map(normalize);
+  for(const c of cands){
+    if(!c) continue;
+    if(g===c) return true;
+    // tolérance fautes de frappe proportionnelle à la longueur
+    const tol = c.length<=5 ? 1 : c.length<=10 ? 2 : 3;
+    if(lev(g,c)<=tol) return true;
+    // le joueur tape le titre complet d'une suite sans le numéro, etc.
+    if(c.length>=6 && (g.includes(c)||c.includes(g)) && Math.abs(g.length-c.length)<=3) return true;
+  }
+  return false;
+}
+
+/* ---------- appels TMDB ---------- */
+async function tmdb(path, params={}){
+  // On passe par le proxy local (server.py) : la clé reste dans .env, jamais ici.
+  const u = new URL("/api"+path, location.origin);
+  for(const k in params) u.searchParams.set(k, params[k]);
+  let r;
+  try{ r = await fetch(u.toString()); }
+  catch(e){ throw new Error("Serveur injoignable. Lance le jeu avec « python server.py »."); }
+  if(r.status===503) throw new Error("Clé TMDB manquante : ajoute TMDB_API_KEY dans le fichier .env, puis relance server.py.");
+  if(r.status===401) throw new Error("Clé API TMDB refusée (401). Vérifie la valeur dans .env.");
+  if(!r.ok) throw new Error("Erreur TMDB "+r.status);
+  return r.json();
+}
+function rand(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+function shuffle(arr){ for(let i=arr.length-1;i>0;i--){const j=rand(0,i);[arr[i],arr[j]]=[arr[j],arr[i]];} return arr; }
+
+/* choisit la meilleure vidéo YouTube : extrait d'abord, puis BA */
+function pickVideo(videos){
+  const yt = (videos||[]).filter(v=>v.site==="YouTube" && v.key);
+  const clip = yt.find(v=>v.type==="Clip");
+  if(clip) return {key:clip.key, kind:"clip"};
+  if(state.clipsOnly) return null;
+  const trailer = yt.find(v=>v.type==="Trailer") || yt.find(v=>v.type==="Teaser") || yt[0];
+  if(trailer) return {key:trailer.key, kind:"trailer"};
+  return null;
+}
+
+async function buildRound(){
+  state.cancelled = false;
+  const target = state.mode==="30" ? 30 : 12;   // illimité : on charge par paquets de 12
+  const found = [];
+  const seen = new Set(state.round.map(f=>f.id));
+  let scanned = 0, guard = 0;
+
+  // 1) rassemble des candidats via /discover (pages aléatoires -> variété)
+  const candidates = [];
+  const pagesNeeded = state.clipsOnly ? 8 : 5;
+  for(let p=0; p<pagesNeeded; p++){
+    if(state.cancelled) return;
+    const cfg = pickCfg();   // en mode aléatoire : un niveau tiré par page → manche panachée
+    const page = rand(cfg.pages[0], cfg.pages[1]);
+    const sort = shuffle(["popularity.desc","vote_count.desc","vote_average.desc"])[0];
+    const params = {
+      language:"fr-FR", sort_by:sort, page,
+      "vote_count.gte": cfg.vote, include_adult:"false", "with_runtime.gte":60,
+    };
+    if(cfg.years){ params["primary_release_date.gte"]=cfg.years[0]+"-01-01"; params["primary_release_date.lte"]=cfg.years[1]+"-12-31"; }
+    try{
+      const data = await tmdb("/discover/movie", params);
+      (data.results||[]).forEach(m=>{ if(!seen.has(m.id)) candidates.push(m); });
+    }catch(e){ throw e; }
+  }
+  shuffle(candidates);
+
+  // 2) pour chaque candidat, récupère détails + vidéos, garde ceux qui ont une vidéo jouable
+  $("#loadMsg").textContent = "Recherche d'extraits…";
+  for(const m of candidates){
+    if(state.cancelled) return;
+    if(found.length>=target) break;
+    if(guard++ > 160) break;
+    if(seen.has(m.id)) continue;
+    try{
+      // vidéos : en-US a bien plus d'extraits ; si VF demandée, on tente fr-FR d'abord
+      let vids = [];
+      if(state.lang==="fr"){
+        const vfr = await tmdb(`/movie/${m.id}/videos`, {language:"fr-FR"});
+        vids = vfr.results||[];
+      }
+      if(!pickVideo(vids)){
+        const ven = await tmdb(`/movie/${m.id}/videos`, {language:"en-US"});
+        vids = (vids||[]).concat(ven.results||[]);
+      }
+      const chosen = pickVideo(vids);
+      if(!chosen) continue;
+
+      const det = await tmdb(`/movie/${m.id}`, {language:"fr-FR", append_to_response:"credits"});
+      const cast = (det.credits && det.credits.cast || []).slice(0,3).map(c=>c.name);
+      found.push({
+        id: m.id,
+        title: det.title || m.title,
+        original_title: det.original_title || m.original_title,
+        year: (det.release_date||"").slice(0,4),
+        genres: (det.genres||[]).map(g=>g.name),
+        poster: det.poster_path ? IMG+"w342"+det.poster_path : null,
+        cast,
+        videoKey: chosen.key,
+        videoKind: chosen.kind,
+      });
+      seen.add(m.id);
+      const pct = Math.round(found.length/target*100);
+      $("#loadBar").style.width = pct+"%";
+      $("#loadMsg").textContent = `Extraits trouvés : ${found.length} / ${target}`;
+    }catch(e){
+      if(/401/.test(e.message)) throw e;
+      /* on ignore un film qui échoue et on continue */
+    }
+  }
+
+  if(found.length===0) throw new Error("Aucun extrait trouvé. Essaie une difficulté plus facile, ou décoche « vrais extraits uniquement ».");
+  return shuffle(found);
+}
+
+/* ============================================================
+   Lecteur YouTube
+   ============================================================ */
+let yt = null, ytReady = false, pendingLoad = null;
+window.onYouTubeIframeAPIReady = function(){
+  yt = new YT.Player("player", {
+    host:"https://www.youtube-nocookie.com",
+    playerVars:{ controls:1, rel:0, modestbranding:1, iv_load_policy:3, fs:1, playsinline:1, disablekb:0 },
+    events:{
+      onReady:()=>{ ytReady=true; if(pendingLoad){const k=pendingLoad;pendingLoad=null;cueVideo(k);} },
+      onStateChange:onPlayerState,
+      onError:onPlayerError,
+    }
+  });
+};
+function cueVideo(key){
+  if(!ytReady){ pendingLoad=key; return; }
+  try{ yt.cueVideoById(key); }catch(e){}
+}
+function onPlayerState(ev){
+  // 0 = ended : pour un extrait, on peut révéler doucement — on baisse juste le masque bas
+  if(ev.data===YT.PlayerState.PLAYING){ $("#vidLoad").classList.add("hidden"); }
+  if(ev.data===YT.PlayerState.ENDED){ $("#botmask").style.opacity=0; }
+}
+function onPlayerError(){
+  // vidéo bloquée / supprimée : on prévient et on remplace si possible
+  $("#vidLoad").classList.add("hidden");
+  $("#cover").classList.remove("hidden");
+  $("#cover").querySelector(".big").textContent="🚫";
+  $("#startClip").textContent="Vidéo indisponible — Passer";
+  $("#startClip").onclick = ()=>{ $("#startClip").onclick=startClipHandler; doSkip(true); };
+}
+
+/* ============================================================
+   Déroulé du jeu
+   ============================================================ */
+function startFilm(){
+  const f = state.round[state.i];
+  state.cur = f;
+  state.curPoints = 100;
+  state.tries = 0;
+  state.hintsUsed = {};
+  // UI reset
+  $("#curN").textContent = state.i+1;
+  $("#totN").textContent = state.mode==="30" ? 30 : "∞";
+  $("#scoreN").textContent = state.score;
+  $("#gameBar").style.width = state.mode==="30" ? Math.round(state.i/30*100)+"%" : "0%";
+  $("#guess").value=""; $("#feedback").textContent=""; $("#feedback").className="feedback";
+  closeAC();
+  $("#hintSlots").innerHTML="";
+  $$(".hints .btn").forEach(b=>{b.disabled=false;b.style.opacity=1;});
+  // badge + cover
+  const isClip = f.videoKind==="clip";
+  const badge = $("#vidBadge");
+  badge.textContent = isClip ? "🎞️ Extrait" : "🎬 Bande-annonce";
+  badge.className = "badge "+(isClip?"clip":"trailer");
+  $("#cover").classList.remove("hidden");
+  $("#cover").querySelector(".big").textContent = isClip?"🎞️":"🎬";
+  $("#startClip").textContent = "▶︎ "+(isClip?"Lancer l'extrait":"Lancer la bande-annonce");
+  $("#startClip").onclick = startClipHandler;
+  $("#botmask").style.opacity = isClip ? 0 : 1; // sur une BA on masque aussi le bas (sous-titres/titre de fin)
+  $("#vidLoad").classList.add("hidden");
+  cueVideo(f.videoKey);
+  show("game");
+  $("#guess").focus();
+}
+function startClipHandler(){
+  $("#cover").classList.add("hidden");
+  $("#vidLoad").classList.remove("hidden");
+  try{ yt.playVideo(); }catch(e){}
+  $("#guess").focus();
+}
+
+function addHintLine(k,v){
+  const d=document.createElement("div"); d.className="hintline";
+  d.innerHTML = `<span class="k">${k}</span><span>${v}</span>`;
+  $("#hintSlots").appendChild(d);
+}
+function useHint(type, btn){
+  if(state.hintsUsed[type]) return;
+  state.hintsUsed[type]=true;
+  state.curPoints = Math.max(20, state.curPoints-20);
+  if(btn){ btn.disabled=true; btn.style.opacity=.45; }
+  const f=state.cur;
+  if(type==="info"){
+    addHintLine("Année", f.year||"?");
+    addHintLine("Genre", f.genres.length?f.genres.join(", "):"?");
+  }else if(type==="initial"){
+    const words = (f.title||"").trim().split(/\s+/);
+    const init = words.map(w=>w[0]? w[0].toUpperCase()+"…":"").join(" ");
+    addHintLine("Titre", `${words.length} mot(s) · ${init}`);
+  }else if(type==="poster"){
+    if(f.poster){
+      const d=document.createElement("div"); d.className="hintline";
+      d.innerHTML=`<span class="k">Affiche</span><span class="posterhint"><img src="${f.poster}" alt=""></span>`;
+      $("#hintSlots").appendChild(d);
+      setTimeout(()=>{ const im=d.querySelector("img"); if(im) im.classList.add("clear"); }, 1500);
+    }else addHintLine("Affiche","(indisponible)");
+  }else if(type==="cast"){
+    addHintLine("Avec", f.cast.length?f.cast.slice(0,3).join(", "):"(inconnu)");
+  }
+}
+
+function submitGuess(){
+  const g=$("#guess").value.trim();
+  if(!g) return;
+  state.tries++;
+  if(titleMatches(g, state.cur)){
+    reveal(true);
+  }else{
+    const fb=$("#feedback"); fb.className="feedback bad";
+    fb.textContent = state.tries>=2 ? "Toujours pas… tente un indice ou passe." : "Non, essaie encore.";
+    if(state.curPoints>20) state.curPoints=Math.max(20,state.curPoints-5); // petite pénalité par erreur
+    $("#guess").select();
+  }
+}
+
+/* ---------- sélecteur de titre intelligent (autocomplétion TMDB) ---------- */
+let acResults=[], acIndex=-1, acTimer=null, acSeq=0;
+function escapeHtml(s){ return (s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function closeAC(){ acResults=[]; acIndex=-1; const b=$("#acList"); b.classList.add("hidden"); b.innerHTML=""; }
+function renderAC(){
+  const box=$("#acList");
+  if(!acResults.length){ closeAC(); return; }
+  box.innerHTML = acResults.map((m,i)=>{
+    const yr=(m.release_date||"").slice(0,4);
+    const th=m.poster_path?`<img src="${IMG}w92${m.poster_path}" alt="">`:`<span class="noimg">🎬</span>`;
+    return `<div class="acitem${i===acIndex?' on':''}" data-i="${i}">${th}<span class="actitle">${escapeHtml(m.title)}</span><span class="acyear">${yr||""}</span></div>`;
+  }).join("");
+  box.classList.remove("hidden");
+  const on=box.querySelector(".acitem.on"); if(on) on.scrollIntoView({block:"nearest"});
+}
+async function searchAC(q){
+  const seq=++acSeq;
+  try{
+    const data=await tmdb("/search/movie",{language:"fr-FR",query:q,include_adult:"false",page:1});
+    if(seq!==acSeq) return;                 // ignore une réponse périmée
+    if($("#game").classList.contains("hidden")) return;
+    acResults=(data.results||[]).filter(m=>m.title).slice(0,7);
+    acIndex=-1;
+    renderAC();
+  }catch(e){ /* silencieux */ }
+}
+function pickSuggestion(movie){
+  if(!movie) return;
+  closeAC();
+  $("#guess").value = movie.title || "";
+  state.tries++;
+  if(movie.id===state.cur.id){
+    reveal(true);
+  }else{
+    const fb=$("#feedback"); fb.className="feedback bad";
+    fb.textContent = "Non, ce n'est pas « "+(movie.title||"")+" ».";
+    if(state.curPoints>20) state.curPoints=Math.max(20,state.curPoints-5);
+    $("#guess").focus(); $("#guess").select();
+  }
+}
+function handleSubmit(){
+  if(acResults.length){ pickSuggestion(acIndex>=0 ? acResults[acIndex] : acResults[0]); return; }
+  submitGuess();   // repli : correspondance tolérante sur le texte tapé
+}
+function doSkip(forced){
+  reveal(false, forced);
+}
+function reveal(won, forced){
+  try{ yt.pauseVideo(); }catch(e){}
+  const f=state.cur;
+  state.played++;
+  let pts=0;
+  if(won){ pts=state.curPoints; state.score+=pts; state.good++; }
+  state.recap.push({title:f.title, year:f.year, won});
+  // écran révélation
+  $("#verdict").textContent = won ? "✅ Trouvé !" : (forced?"🚫 Film indisponible":"❌ Raté");
+  $("#verdict").className = "verdict "+(won?"good":"bad");
+  $("#revPoster").src = f.poster || "";
+  $("#revPoster").style.display = f.poster ? "block":"none";
+  $("#revTitle").textContent = f.title;
+  $("#revOrig").textContent = (f.original_title && normalize(f.original_title)!==normalize(f.title)) ? "« "+f.original_title+" »" : "";
+  $("#revMeta").textContent = [f.year, f.genres.slice(0,2).join(", "), f.cast.slice(0,2).join(", ")].filter(Boolean).join(" · ");
+  $("#revPoints").textContent = won ? `+${pts} points` : "+0 point";
+  $("#scoreN").textContent = state.score;
+  show("revealScr");
+}
+function nextFilm(){
+  state.i++;
+  if(state.mode==="30"){
+    if(state.i>=state.round.length || state.i>=30){ endRound(); return; }
+    startFilm();
+  }else{
+    // illimité : recharge un paquet quand on approche de la fin
+    if(state.i>=state.round.length){
+      show("loading"); $("#loadBar").style.width="0%";
+      buildRound().then(more=>{
+        if(!more||!more.length){ endRound(); return; }
+        state.round = state.round.concat(more);
+        startFilm();
+      }).catch(err=>{ endRound(); });
+      return;
+    }
+    startFilm();
+  }
+}
+function endRound(){
+  const acc = state.played? Math.round(state.good/state.played*100):0;
+  $("#endScore").textContent = state.score;
+  $("#endGood").textContent = state.good;
+  $("#endTotal").textContent = state.played;
+  $("#endAcc").textContent = acc+"%";
+  // meilleur score
+  let best = parseInt(localStorage.getItem(LS_BEST)||"0",10);
+  if(state.score>best){ best=state.score; localStorage.setItem(LS_BEST, String(best)); $("#endBest").textContent="🏆 Nouveau record !"; }
+  else $("#endBest").textContent = "Meilleur score : "+best;
+  // recap
+  $("#recapList").innerHTML = state.recap.map(r=>`<li>${r.won?"✅":"❌"} ${r.title}${r.year?` (${r.year})`:""}</li>`).join("");
+  show("endScr");
+}
+
+/* ============================================================
+   Réglages / accueil
+   ============================================================ */
+function refreshKeyUI(){
+  $("#diffDesc").textContent = DIFF[state.diff].desc;
+  const best = localStorage.getItem(LS_BEST);
+  $("#bestLine").textContent = best ? "🏆 Meilleur score : "+best : "";
+}
+
+async function startGame(){
+  // reset manche
+  state.round=[]; state.i=0; state.score=0; state.good=0; state.played=0; state.recap=[];
+  $("#homeErr").classList.add("hidden");
+  show("loading"); $("#loadBar").style.width="0%"; $("#loadErr").classList.add("hidden");
+  $("#loadMsg").textContent="Sélection des films…";
+  try{
+    const round = await buildRound();
+    if(state.cancelled){ show("home"); return; }
+    state.round = round;
+    startFilm();
+  }catch(err){
+    $("#loadErr").textContent = err.message || "Erreur de chargement.";
+    $("#loadErr").classList.remove("hidden");
+    setTimeout(()=>{ if($("#loading").classList.contains("hidden")) return; }, 10);
+  }
+}
+function homeError(msg){ const e=$("#homeErr"); e.textContent=msg; e.classList.remove("hidden"); }
+
+/* ============================================================
+   Événements
+   ============================================================ */
+document.addEventListener("DOMContentLoaded", ()=>{
+  refreshKeyUI();
+
+  $("#diffSeg").onclick = e=>{ const b=e.target.closest("button"); if(!b)return;
+    $$("#diffSeg button").forEach(x=>x.classList.remove("on")); b.classList.add("on");
+    state.diff=b.dataset.diff; $("#diffDesc").textContent=DIFF[state.diff].desc; };
+  $("#modeSeg").onclick = e=>{ const b=e.target.closest("button"); if(!b)return;
+    $$("#modeSeg button").forEach(x=>x.classList.remove("on")); b.classList.add("on"); state.mode=b.dataset.mode; };
+  $("#langSeg").onclick = e=>{ const b=e.target.closest("button"); if(!b)return;
+    $$("#langSeg button").forEach(x=>x.classList.remove("on")); b.classList.add("on"); state.lang=b.dataset.lang; };
+  $("#clipsOnly").onchange = e=>{ state.clipsOnly=e.target.checked; };
+
+  $("#playBtn").onclick = startGame;
+  $("#cancelLoad").onclick = ()=>{ state.cancelled=true; show("home"); };
+
+  $("#submitGuess").onclick = handleSubmit;
+  $("#guess").addEventListener("input", ()=>{
+    const q=$("#guess").value.trim();
+    $("#feedback").textContent="";
+    clearTimeout(acTimer);
+    if(q.length<2){ closeAC(); return; }
+    acTimer=setTimeout(()=>searchAC(q), 250);
+  });
+  $("#guess").addEventListener("keydown", e=>{
+    if(e.key==="ArrowDown" && acResults.length){ e.preventDefault(); acIndex=Math.min(acResults.length-1,acIndex+1); renderAC(); }
+    else if(e.key==="ArrowUp" && acResults.length){ e.preventDefault(); acIndex=Math.max(0,acIndex-1); renderAC(); }
+    else if(e.key==="Enter"){ e.preventDefault(); handleSubmit(); }
+    else if(e.key==="Escape"){ closeAC(); }
+  });
+  $("#guess").addEventListener("blur", ()=>{ setTimeout(closeAC,150); });
+  $("#acList").addEventListener("mousedown", e=>{ const it=e.target.closest(".acitem"); if(!it)return; e.preventDefault(); pickSuggestion(acResults[+it.dataset.i]); });
+  $("#skipBtn").onclick = ()=>doSkip(false);
+  document.querySelector(".hints").addEventListener("click", e=>{ const b=e.target.closest("button"); if(b) useHint(b.dataset.hint,b); });
+  $("#startClip").onclick = startClipHandler;
+
+  $("#nextBtn").onclick = nextFilm;
+  $("#replayBtn").onclick = startGame;
+  $("#homeBtn").onclick = ()=>{ refreshKeyUI(); show("home"); };
+});
+</script>
+</body>
+</html>
