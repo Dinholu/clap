@@ -347,6 +347,7 @@ const state = {
   diff:"normal", mode:"30", lang:"any", allowUnofficial:true,
   round:[], i:0, score:0, good:0, played:0, recap:[],
   cur:null, curPoints:100, hintsUsed:{}, tries:0, cancelled:false,
+  wrongIds:[], wrongTxt:[],   // propositions déjà tentées (fausses) pour le film en cours
 };
 
 const DIFF = {
@@ -372,7 +373,8 @@ function saveGame(phase){
       v:1, phase:phase, savedAt:Date.now(),
       diff:state.diff, mode:state.mode, lang:state.lang, allowUnofficial:state.allowUnofficial,
       round:state.round, i:state.i, score:state.score, good:state.good, played:state.played,
-      recap:state.recap, curPoints:state.curPoints, tries:state.tries, hintsUsed:state.hintsUsed
+      recap:state.recap, curPoints:state.curPoints, tries:state.tries, hintsUsed:state.hintsUsed,
+      wrongIds:state.wrongIds, wrongTxt:state.wrongTxt
     }));
   }catch(e){}
 }
@@ -586,7 +588,7 @@ function skipUnavailable(){ try{ yt.pauseVideo(); }catch(e){} nextFilm(); }
 function startFilm(resume){
   const f=state.round[state.i]; state.cur=f;
   rememberFilm(f.id);
-  if(!resume){ state.curPoints=100; state.tries=0; state.hintsUsed={}; }
+  if(!resume){ state.curPoints=100; state.tries=0; state.hintsUsed={}; state.wrongIds=[]; state.wrongTxt=[]; }
   $("#curN").textContent=state.i+1;
   $("#totN").textContent=state.mode==="30"?30:"∞";
   $("#scoreN").textContent=state.score;
@@ -641,7 +643,7 @@ function submitGuess(){
   const g=$("#guess").value.trim(); if(!g) return;
   state.tries++;
   if(titleMatches(g,state.cur)) reveal(true);
-  else{ const fb=$("#feedback"); fb.style.color="#ffe58a"; fb.textContent=state.tries>=2?"Toujours pas… tente un indice ou passe.":"Non, essaie encore."; if(state.curPoints>20) state.curPoints=Math.max(20,state.curPoints-5); $("#guess").select(); saveGame("playing"); }
+  else{ const fb=$("#feedback"); fb.style.color="#ffe58a"; fb.textContent=state.tries>=2?"Toujours pas… tente un indice ou passe.":"Non, essaie encore."; if(state.curPoints>20) state.curPoints=Math.max(20,state.curPoints-5); state.wrongTxt.push(normalize(g)); $("#guess").value=""; closeAC(); saveGame("playing"); }
 }
 
 /* ---------- sélecteur de titres (autocomplétion) ---------- */
@@ -664,13 +666,16 @@ async function searchAC(q){
     const data=await tmdb("/search/movie",{language:"fr-FR",query:q,include_adult:"false",page:1});
     if(seq!==acSeq) return;
     if($("#game").classList.contains("hidden")) return;
-    acResults=(data.results||[]).filter(m=>m.title).slice(0,6); acIndex=-1; renderAC();
+    acResults=(data.results||[]).filter(m=>m.title)
+      .filter(m=>!state.wrongIds.includes(m.id) && !state.wrongTxt.includes(normalize(m.title)))
+      .slice(0,6);
+    acIndex=-1; renderAC();
   }catch(e){}
 }
 function pickSuggestion(movie){
   if(!movie) return; closeAC(); $("#guess").value=movie.title||""; state.tries++;
   if(movie.id===state.cur.id) reveal(true);
-  else{ const fb=$("#feedback"); fb.style.color="#ffe58a"; fb.textContent="Non, ce n'est pas « "+(movie.title||"")+" »."; if(state.curPoints>20) state.curPoints=Math.max(20,state.curPoints-5); $("#guess").focus(); $("#guess").select(); saveGame("playing"); }
+  else{ const fb=$("#feedback"); fb.style.color="#ffe58a"; fb.textContent="Non, ce n'est pas « "+(movie.title||"")+" »."; if(state.curPoints>20) state.curPoints=Math.max(20,state.curPoints-5); state.wrongIds.push(movie.id); state.wrongTxt.push(normalize(movie.title)); $("#guess").value=""; $("#guess").focus(); saveGame("playing"); }
 }
 function handleSubmit(){ if(acResults.length){ pickSuggestion(acIndex>=0?acResults[acIndex]:acResults[0]); return; } submitGuess(); }
 
@@ -804,6 +809,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
       state.played=saved.played|0; state.recap=Array.isArray(saved.recap)?saved.recap:[];
       state.curPoints=typeof saved.curPoints==="number"?saved.curPoints:100;
       state.tries=saved.tries|0; state.hintsUsed=saved.hintsUsed||{};
+      state.wrongIds=Array.isArray(saved.wrongIds)?saved.wrongIds:[]; state.wrongTxt=Array.isArray(saved.wrongTxt)?saved.wrongTxt:[];
       if(saved.phase==="revealed"){ nextFilm(); }
       else if(state.i<state.round.length){ startFilm(true); }
     }
