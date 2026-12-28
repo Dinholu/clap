@@ -15,14 +15,27 @@ function json(code, obj) {
 }
 
 exports.handler = async (event) => {
+  // chemin : enlève le préfixe /api/ ou /.netlify/functions/tmdb/
+  let path = (event.path || "").replace(/^\/(?:\.netlify\/functions\/tmdb|api)\/?/, "");
+  const params = new URLSearchParams(event.rawQuery || "");
+
+  // Vérifie si une vidéo YouTube est intégrable (oEmbed).
+  if (path === "yt") {
+    const v = params.get("v");
+    let ok = true;
+    if (v) {
+      try {
+        const oe = "https://www.youtube.com/oembed?format=json&url=" +
+          encodeURIComponent("https://www.youtube.com/watch?v=" + v);
+        const r = await fetch(oe, { headers: { "User-Agent": "devine-le-film/1.0" } });
+        ok = r.status === 200;
+      } catch (e) { ok = true; }
+    }
+    return json(200, { ok });
+  }
+
   const key = process.env.TMDB_API_KEY;
   if (!key) return json(503, { error: "TMDB_API_KEY manquante (variable d'environnement Netlify)" });
-
-  // chemin TMDB : enlève le préfixe /api/ ou /.netlify/functions/tmdb/
-  let path = event.path || "";
-  path = path.replace(/^\/(?:\.netlify\/functions\/tmdb|api)\/?/, "");
-
-  const params = new URLSearchParams(event.rawQuery || "");
   params.delete("api_key");
   params.set("api_key", key);
 

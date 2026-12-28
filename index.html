@@ -389,13 +389,23 @@ async function tmdb(path, params={}){
 function rand(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
 function shuffle(arr){ for(let i=arr.length-1;i>0;i--){const j=rand(0,i);[arr[i],arr[j]]=[arr[j],arr[i]];} return arr; }
 
-function pickVideo(videos){
+function vidRank(v){ return v.type==="Trailer"?0:v.type==="Teaser"?1:2; }
+function videoCandidates(videos){
   const yt=(videos||[]).filter(v=>v.site==="YouTube"&&v.key);
-  const clip=yt.find(v=>v.type==="Clip");
-  if(clip) return {key:clip.key, kind:"clip"};
-  if(state.clipsOnly) return null;
-  const t=yt.find(v=>v.type==="Trailer")||yt.find(v=>v.type==="Teaser")||yt[0];
-  return t?{key:t.key, kind:"trailer"}:null;
+  const clips=yt.filter(v=>v.type==="Clip");
+  const rest=state.clipsOnly?[]:yt.filter(v=>v.type!=="Clip").sort((a,b)=>vidRank(a)-vidRank(b));
+  const seen=new Set(), out=[];
+  for(const v of clips.concat(rest)){ if(!seen.has(v.key)){ seen.add(v.key); out.push({key:v.key, kind:v.type==="Clip"?"clip":"trailer"}); } }
+  return out;
+}
+// Vérifie qu'une vidéo YouTube est bien intégrable (sinon on l'évite).
+async function playable(key){
+  try{
+    const r=await fetch("/api/yt?v="+encodeURIComponent(key));
+    if(!r.ok) return true;              // en cas de doute, on laisse passer
+    const d=await r.json();
+    return d.ok!==false;
+  }catch(e){ return true; }
 }
 
 async function buildRound(){
@@ -430,8 +440,11 @@ async function buildRound(){
     try{
       let vids=[];
       if(state.lang==="fr"){ const vfr=await tmdb(`/movie/${m.id}/videos`,{language:"fr-FR"}); vids=vfr.results||[]; }
-      if(!pickVideo(vids)){ const ven=await tmdb(`/movie/${m.id}/videos`,{language:"en-US"}); vids=(vids||[]).concat(ven.results||[]); }
-      const chosen=pickVideo(vids);
+      const ven=await tmdb(`/movie/${m.id}/videos`,{language:"en-US"}); vids=vids.concat(ven.results||[]);
+      const cands=videoCandidates(vids);
+      if(!cands.length) continue;
+      let chosen=null;
+      for(const c of cands){ if(await playable(c.key)){ chosen=c; break; } }   // garde la 1re vidéo réellement intégrable
       if(!chosen) continue;
       const det=await tmdb(`/movie/${m.id}`,{language:"fr-FR",append_to_response:"credits"});
       const cast=(det.credits&&det.credits.cast||[]).slice(0,3).map(c=>c.name);
@@ -482,10 +495,13 @@ function showEndedCover(){
 function togglePP(){ try{ if(yt.getPlayerState()===YT.PlayerState.PLAYING) yt.pauseVideo(); else yt.playVideo(); }catch(e){} }
 function replayCurrentClip(){ $("#cover").classList.add("hidden"); try{ yt.unMute(); yt.setVolume(100); yt.seekTo(0,true); yt.playVideo(); }catch(e){} $("#guess").focus(); }
 function onPlayerError(){
+  // filet de sécurité (ex. blocage par région non détecté à la préparation) :
+  // on passe au film suivant SANS compter d'erreur.
   $("#vidLoad").classList.add("hidden"); $("#cover").classList.remove("hidden");
-  const b=$("#startClip"); b.textContent="Vidéo indisponible — Passer";
-  b.onclick=()=>{ b.onclick=startClipHandler; doSkip(true); };
+  const b=$("#startClip"); b.textContent="Extrait indisponible — film suivant";
+  b.onclick=()=>{ b.onclick=startClipHandler; skipUnavailable(); };
 }
+function skipUnavailable(){ try{ yt.pauseVideo(); }catch(e){} nextFilm(); }
 
 /* ============================================================ Jeu */
 function startFilm(){

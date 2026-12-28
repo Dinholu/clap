@@ -55,11 +55,30 @@ class Handler(SimpleHTTPRequestHandler):
             return self.proxy()
         return super().do_GET()
 
+    def ytcheck(self, query):
+        # Teste si une vidéo YouTube est intégrable (oEmbed renvoie 200 sinon 401/403/404).
+        v = dict(urllib.parse.parse_qsl(query)).get("v", "")
+        ok = True
+        if v:
+            oe = "https://www.youtube.com/oembed?format=json&url=" + urllib.parse.quote(
+                "https://www.youtube.com/watch?v=" + v, safe="")
+            req = urllib.request.Request(oe, headers={"User-Agent": "devine-le-film/1.0"})
+            try:
+                with urllib.request.urlopen(req, timeout=8) as r:
+                    ok = (r.status == 200)
+            except urllib.error.HTTPError:
+                ok = False  # 400/401/403/404 : vidéo absente ou non intégrable
+            except Exception:
+                ok = True   # erreur réseau : dans le doute, on laisse passer
+        return self._json(200, {"ok": ok})
+
     def proxy(self):
-        if not API_KEY:
-            return self._json(503, {"error": "TMDB_API_KEY manquante dans .env"})
         rest = self.path[len("/api/"):]
         parts = urllib.parse.urlsplit(rest)
+        if parts.path == "yt":
+            return self.ytcheck(parts.query)
+        if not API_KEY:
+            return self._json(503, {"error": "TMDB_API_KEY manquante dans .env"})
         qs = [(k, v) for (k, v) in urllib.parse.parse_qsl(parts.query, keep_blank_values=True) if k != "api_key"]
         qs.append(("api_key", API_KEY))
         url = TMDB + "/" + parts.path + "?" + urllib.parse.urlencode(qs)
